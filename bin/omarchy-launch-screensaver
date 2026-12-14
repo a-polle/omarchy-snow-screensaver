@@ -27,8 +27,13 @@ if [[ -z ${SNOW_LOOP:-} ]]; then
   SNOW_LOOP=1 exec -a "$STOCK-loop" bash "${BASH_SOURCE[0]}" "$@"
 fi
 
-trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT HUP
-trap 'kill $(jobs -p) 2>/dev/null' EXIT
+cleanup() {
+  local pids
+  mapfile -t pids < <(jobs -p)
+  (( ${#pids[@]} )) && kill "${pids[@]}" 2>/dev/null || true
+}
+trap 'cleanup; exit 0' TERM INT HUP
+trap cleanup EXIT
 
 start_stock()  { "$STOCK" "$@" >/dev/null 2>&1 & cur=$!; }
 start_snow() { bash -c 'exec -a "$0" qs -p "$1"' "$STOCK-snow" "$HERE/shell.qml" >/dev/null 2>&1 & cur=$!; }
